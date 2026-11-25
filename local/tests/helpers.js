@@ -99,6 +99,23 @@ async function installSpaFallback(page) {
   })
 }
 
+// walk the app's own navigation to '/' so Root resolves the role and the v3
+// landing renders: on a fresh session that boots with a stored auth, Root /
+// OwnerTabs / AdminTabs fire the SAME user_roles request and the SDK
+// auto-cancels Root's (see app.spec.js header), so the app lands on the
+// classic Dashboard. Deep-loading /help and pressing the app's own Back
+// button exercises the app's real fallback navigation: Root remounts alone,
+// its lookup succeeds, and the role's v3 landing screen renders.
+// Returns { ctx, page }; the caller must ctx.close().
+async function landOnHome(browser, role) {
+  const ctx = await roleContext(browser, role)
+  const page = await ctx.newPage()
+  await installSpaFallback(page)
+  await page.goto('/help')
+  await page.getByRole('button', { name: '← Back' }).click()
+  return { ctx, page }
+}
+
 // pick an option from a SearchableSelect (the combobox the app uses instead
 // of native selects for data-driven lists)
 async function pickSearchable(page, name, label) {
@@ -118,5 +135,6 @@ module.exports = {
   roleContext,
   backButton,
   installSpaFallback,
+  landOnHome,
   pickSearchable,
 }

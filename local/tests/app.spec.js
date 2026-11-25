@@ -21,7 +21,7 @@
 const { test, expect } = require('@playwright/test')
 const {
   seed, statePath, loggedOutState, apiGet, roleContext,
-  readStackEnv, installSpaFallback,
+  readStackEnv, installSpaFallback, landOnHome,
 } = require('./helpers')
 
 const S = seed()
@@ -30,17 +30,6 @@ const HUB = `/properties/${S.propertyId}/hub`
 test.beforeEach(async ({ page }) => {
   await installSpaFallback(page)
 })
-
-// walk the app's own navigation to '/' so Root resolves the role and the v3
-// landing renders (see the file header): deep-load /help, then the app's Back
-async function landOnHome(browser, role) {
-  const ctx = await roleContext(browser, role)
-  const page = await ctx.newPage()
-  await installSpaFallback(page)
-  await page.goto('/help')
-  await page.getByRole('button', { name: '← Back' }).click()
-  return { ctx, page }
-}
 
 // ---------------------------------------------------------------- A1 ----
 test.describe('logged out', () => {
@@ -143,14 +132,20 @@ test.describe('landlord', () => {
   })
 
   test('A6 Payment form from Money: amount prefilled with the open total; pay 5000 -> Posted + invoice no longer fully open', async ({ page }) => {
+    // the open total right now (15000.00 on a fresh stack; read-back-driven so
+    // the test also holds if a stack ever sees two suite runs)
+    const before = await apiGet(`/api/collections/transactions/records/${S.openInvoiceId}`, 'landlord')
+    const openCents = Math.round(before.amount * 100) - Math.round((before.settled_amount || 0) * 100)
+    const expected = `${Math.trunc(openCents / 100).toLocaleString('en-IN')}.${String(Math.abs(openCents % 100)).padStart(2, '0')}`
+
     await page.goto('/payments/new')
 
-    // pick the tenant -> open invoices load -> amount prefilled with 15000.00
+    // pick the tenant -> open invoices load -> amount prefilled with the open total
     const tenantInput = page.locator('input[name="tenant"]')
     await tenantInput.click()
     await page.locator('[data-field="tenant"] li[role="option"]', { hasText: 'Ana Reyes' }).click()
     const amount = page.getByPlaceholder('2,050')
-    await expect(amount).toHaveValue('15,000.00')
+    await expect(amount).toHaveValue(expected)
 
     // pay 5000 of it
     await amount.fill('5000')
@@ -158,10 +153,12 @@ test.describe('landlord', () => {
     await page.getByRole('button', { name: 'Save payment' }).click()
     await expect(page.locator('.success', { hasText: 'Posted' })).toBeVisible()
 
-    // read-back through the API: the invoice is partially paid, not fully open
+    // read-back through the API: the invoice took the 5000 and is no longer
+    // fully open (partially paid on a fresh stack: 5000 of 15000)
     const tx = await apiGet(`/api/collections/transactions/records/${S.openInvoiceId}`, 'landlord')
-    expect(tx.status).toBe('partially_paid')
-    expect(tx.settled_amount).toBe(5000)
+    expect(Math.round(tx.settled_amount)).toBe(Math.round(before.settled_amount || 0) + 5000)
+    expect(tx.status).not.toBe('sent')
+    expect(['partially_paid', 'paid']).toContain(tx.status)
   })
 
   test('A7 Income Statement renders numbers; Balance Sheet renders', async ({ page }) => {
