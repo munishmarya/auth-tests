@@ -219,8 +219,9 @@ const tenant = await api('/api/collections/tenants/records', {
 // the v3 form). accruals_since is pinned to the 1st of THIS month so the
 // hourly engine sweep can never back-fill LAST month's window (and with it
 // an engine invoice for a completed window) mid-run - that would change the
-// open total the payment test asserts. The November window itself only
-// invoices when it completes (Dec 1), so the seeded state is stable.
+// open total the payment test asserts. The current month's live window only
+// invoices when it completes (the 1st of next month), so the seeded state
+// is stable for the whole run, any day of the year.
 const lease = await api('/api/collections/leases/records', {
   method: 'POST',
   token: landlord.token,
