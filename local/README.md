@@ -19,8 +19,9 @@ What one run does:
    two units, tenant, ACTIVE accrual-engine lease, one OPEN 15000 rent
    invoice, one paid invoice with its payment receipt), and writes the
    Playwright login states to `local/.auth/` (git-ignored).
-4. `npx playwright test -c local/playwright.config.js` runs the suite
-   (`local/tests/`). The stack's origin comes from `local/.stack/env`.
+4. `npx playwright test -c local/playwright.config.js` runs the whole suite
+   (`local/tests/`), including the cycle-1 navigation acceptance tests, which
+   run always. The stack's origin comes from `local/.stack/env`.
 5. `local/stack.sh down` always runs afterwards (also on failure or Ctrl-C):
    the server is stopped by pid (port as fallback), and the temp dir,
    `local/.auth/` and `local/.stack/` are deleted. Safe to call twice.
@@ -41,7 +42,6 @@ afterwards; a stop never leaves it running).
 | `PM_SERVER_REF` | `main`  | auth-server ref (branch, tag or sha) built and run   |
 | `PM_CLIENT_REF` | `main`  | auth-client ref built and served                     |
 | `PM_PORT`       | `8090`  | local port (must be free; the client build gets `VITE_PB_URL` pointed at it when not 8090) |
-| `PM_NAV`        | unset   | `PM_NAV=1` also runs `local/tests/nav.spec.js`, the cycle-1 navigation acceptance tests |
 
 To test a branch under review:
 
@@ -61,7 +61,7 @@ sha). To iterate quickly while writing tests:
 - `local/playwright.config.js` - the LOCAL config (baseURL from the env file)
 - `local/run.mjs` - `npm run test:local`: up, suite, ALWAYS down, suite's exit code
 - `local/tests/app.spec.js` - the golden-path suite (A1..A11)
-- `local/tests/nav.spec.js` - cycle-1 navigation acceptance (PM_NAV=1 only)
+- `local/tests/nav.spec.js` - cycle-1 navigation acceptance (runs on every run)
 - `local/tests/helpers.js` - login states, seed ids, API read-back, SPA fallback
 - `local/.auth/`, `local/.stack/` - runtime only, git-ignored, deleted on down
 

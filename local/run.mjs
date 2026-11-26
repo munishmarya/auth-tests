@@ -39,7 +39,6 @@ try {
 
   // NEVER run playwright without -c local/playwright.config.js
   const pwArgs = ['test', '-c', 'local/playwright.config.js']
-  if (process.env.PM_NAV === '1') console.log('[test:local] PM_NAV=1 - nav.spec.js is included')
   const npxProbe = spawnSync('npx', ['--version'], { encoding: 'utf8' })
   if (npxProbe.status === 0) {
     suiteCode = run('npx', ['playwright', ...pwArgs], { env: process.env })

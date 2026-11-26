@@ -4,8 +4,7 @@
 // local/.stack/env (written by local/stack.sh up) and expects the stack to be
 // up - `npm run test:local` (local/run.mjs) handles that.
 //
-// nav.spec.js (cycle 1's navigation acceptance tests) runs only when PM_NAV=1
-// is set.
+// nav.spec.js (cycle 1's navigation acceptance tests) runs on EVERY local run.
 //
 // SAFETY: never run `npx playwright test` without `-c local/playwright.config.js`
 // - the repo-root playwright.config.js points at the LIVE test server.
@@ -29,8 +28,6 @@ for (const line of fs.readFileSync(envFile, 'utf8').split('\n')) {
 
 module.exports = defineConfig({
   testDir: './tests',
-  // nav acceptance tests only run when explicitly asked for (PM_NAV=1)
-  testIgnore: process.env.PM_NAV === '1' ? [] : [/nav\.spec\.js$/],
 
   fullyParallel: false,
   workers: 1,
