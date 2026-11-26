@@ -42,6 +42,8 @@ afterwards; a stop never leaves it running).
 | `PM_SERVER_REF` | `main`  | auth-server ref (branch, tag or sha) built and run   |
 | `PM_CLIENT_REF` | `main`  | auth-client ref built and served                     |
 | `PM_PORT`       | `8090`  | local port (must be free; the client build gets `VITE_PB_URL` pointed at it when not 8090) |
+| `PM_SHOT_DIR`   | unset   | write phone-width PNG renders of the main screens into this repo-relative path, e.g. `local/.shots/run1` (see below) |
+| `PM_SHOT_PATHS` | empty   | extra paths to shoot with `PM_SHOT_DIR`, comma-separated, e.g. `/help,/account` (each as landlord) |
 
 To test a branch under review:
 
@@ -54,6 +56,23 @@ sha). To iterate quickly while writing tests:
     npx playwright test -c local/playwright.config.js [-g A6]
     bash local/stack.sh down        # ALWAYS, when done
 
+## Screenshots for a person (PM_SHOT_DIR)
+
+Set `PM_SHOT_DIR` to a repo-relative path and the run ALSO writes phone-width
+(390 x 844) PNG renders of the main screens - Home, Money, the property hub,
+Income Statement, Balance Sheet, the payment form, the admin All-properties
+screen - plus every extra path in `PM_SHOT_PATHS` (comma-separated). Each
+screen gets two viewport shots, `<nn>-<slug>-top.png` and
+`<nn>-<slug>-bottom.png`: one at the top, one after scrolling to the bottom -
+never one tall full-page shot, which downscales into an unreadable image.
+
+The pictures are for a PERSON to look at before a screen is deployed; the
+suite does not compare images (each screen still asserts no horizontal
+overflow and no page errors, the same checks A10/A11 make). The directory is
+created when missing; nothing under `local/.shots/` is ever committed.
+
+    PM_SHOT_DIR=local/.shots/run1 PM_SHOT_PATHS=/help npm run test:local
+
 ## Files
 
 - `local/stack.sh` - up / down / status for the throwaway stack
@@ -62,6 +81,7 @@ sha). To iterate quickly while writing tests:
 - `local/run.mjs` - `npm run test:local`: up, suite, ALWAYS down, suite's exit code
 - `local/tests/app.spec.js` - the golden-path suite (A1..A11)
 - `local/tests/nav.spec.js` - cycle-1 navigation acceptance (runs on every run)
+- `local/tests/render.spec.js` - the screenshot mode (skipped without `PM_SHOT_DIR`)
 - `local/tests/helpers.js` - login states, seed ids, API read-back, SPA fallback
 - `local/.auth/`, `local/.stack/` - runtime only, git-ignored, deleted on down
 
