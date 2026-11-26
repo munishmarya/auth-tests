@@ -85,6 +85,13 @@ created when missing; nothing under `local/.shots/` is ever committed.
 - `local/tests/helpers.js` - login states, seed ids, API read-back, SPA fallback
 - `local/.auth/`, `local/.stack/` - runtime only, git-ignored, deleted on down
 
+## Known red test
+
+A3 (tab bar) fails on today's app because three components request the user's
+role at the same moment and the PocketBase client cancels the earlier requests
+(tracked in the ladder as M6). The harness is not at fault. Remove this
+section when A3 passes.
+
 ## Safety rules
 
 - NEVER run `npx playwright test` without `-c local/playwright.config.js`:
