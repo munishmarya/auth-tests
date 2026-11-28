@@ -179,7 +179,8 @@ test.describe('landlord', () => {
 
   test('A8 Account and Help render for the landlord', async ({ page }) => {
     await page.goto('/account')
-    await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible()
+    // the Account title: the old header (an h2) or the v3 header (.apphead-title) - both exist on live branches
+    await expect(page.locator('h2:has-text("Account"), .apphead-title:has-text("Account")').first()).toBeVisible()
     await expect(page.getByText(S.users.landlord.email)).toBeVisible()
 
     await page.goto('/help')
@@ -267,7 +268,7 @@ test.describe('landlord, layout health', () => {
       ['/payments/new', page.locator('.form-card')],
       ['/income-statement', page.locator('.report-table')],
       ['/balance-sheet', page.getByText('Total Assets')],
-      ['/account', page.getByRole('heading', { name: 'Account' })],
+      ['/account', page.locator('h2:has-text("Account"), .apphead-title:has-text("Account")').first()],
       ['/help', page.getByRole('heading', { name: 'Help & Guide' })],
     ]
     for (const [path, ready] of landlordScreens) {
