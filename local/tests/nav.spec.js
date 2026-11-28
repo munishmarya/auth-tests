@@ -135,19 +135,25 @@ test('N8 Home avatar -> Account -> Back -> Home; Account -> Help -> Back -> Acco
   const { ctx, page } = await landOnHome(browser, 'landlord')
   await expect(page.getByRole('button', { name: '＋ Payment' })).toBeVisible()
 
+  // The Account title and its Back button: the old header (an h2 and a "← Back"
+  // button) or the v3 header (.apphead-title and a ◀ button with aria-label
+  // "Back") - both forms exist on live branches, so N8 accepts either.
+  const accountTitle = page.locator('h2:has-text("Account"), .apphead-title:has-text("Account")').first()
+  const accountBack = page.locator('button.back-btn').first()
+
   await page.locator('.avatar-btn').click()
-  await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible()
-  await page.getByRole('button', { name: '← Back' }).click()
+  await expect(accountTitle).toBeVisible()
+  await accountBack.click()
   await expect(page).toHaveURL('/')
   await expect(page.getByRole('button', { name: '＋ Payment' })).toBeVisible()
 
   await page.locator('.avatar-btn').click()
-  await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible()
+  await expect(accountTitle).toBeVisible()
   await page.getByRole('button', { name: 'Help & Guide' }).click()
   await expect(page.getByRole('heading', { name: 'Help & Guide' })).toBeVisible()
   await page.getByRole('button', { name: '← Back' }).click()
   await expect(page).toHaveURL('/account')
-  await expect(page.getByRole('heading', { name: 'Account' })).toBeVisible()
+  await expect(accountTitle).toBeVisible()
   await ctx.close()
 })
 
