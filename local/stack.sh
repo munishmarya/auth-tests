@@ -106,8 +106,18 @@ up() {
   # setsid detaches the server into its own session so it survives the exit
   # of the shell that ran `stack.sh up` (without it, the server silently dies
   # with the launching wsl.exe/bash session).
+  #
+  # A first boot with no superuser makes PocketBase open its superuser-install
+  # URL in the default browser (osutils.LaunchURL -> xdg-open; PocketBase has
+  # no switch for it). This stack always boots that way - its superuser is
+  # created right after the health check - so on a desktop with WSLg every run
+  # popped a browser window onto the screen. A no-op xdg-open, first in the
+  # server's PATH, keeps the whole run headless.
+  mkdir -p "$WORK/nobrowser"
+  printf '#!/bin/sh\nexit 0\n' > "$WORK/nobrowser/xdg-open"
+  chmod +x "$WORK/nobrowser/xdg-open"
   log "starting server on 127.0.0.1:$PORT"
-  ( cd "$WORK" && exec setsid env APP_URL="$ORIGIN" "$WORK/auth-server" \
+  ( cd "$WORK" && exec setsid env PATH="$WORK/nobrowser:$PATH" APP_URL="$ORIGIN" "$WORK/auth-server" \
       serve --http="127.0.0.1:$PORT" --dir="$WORK/pb_data" \
     ) > "$WORK/server.log" 2>&1 < /dev/null &
   PID=$!
