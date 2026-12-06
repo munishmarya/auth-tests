@@ -3,3 +3,6 @@ test-results/
 playwright-report/
 auth/
 .playwright/
+local/.auth/
+local/.stack/
+local/.shots/
