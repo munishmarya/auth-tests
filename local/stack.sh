@@ -135,7 +135,10 @@ up() {
   healthy=""
   for _ in $(seq 1 30); do
     if ! kill -0 "$PID" 2>/dev/null; then break; fi
-    code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/api/health" || true)"
+    # --max-time 2: a port held by something that accepts TCP but never
+    # answers (not an HTTP server) must not hang the wait forever - the
+    # "within 30 s" below has to hold even then
+    code="$(curl -s --max-time 2 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/api/health" || true)"
     if [ "$code" = "200" ]; then healthy="1"; break; fi
     sleep 1
   done
@@ -215,7 +218,7 @@ status() {
   if [ -n "${PID:-}" ] && kill -0 "$PID" 2>/dev/null; then alive=yes; fi
   code="n/a"
   if [ "$alive" = "yes" ]; then
-    code="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/api/health" || true)"
+    code="$(curl -s --max-time 2 -o /dev/null -w '%{http_code}' "http://127.0.0.1:$PORT/api/health" || true)"
   fi
   log "stack is UP"
   log "  origin:  ${ORIGIN:-?}"
