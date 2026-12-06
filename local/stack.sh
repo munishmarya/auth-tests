@@ -32,6 +32,23 @@ ORIGIN="http://localhost:$PORT"
 log() { printf '[stack] %s\n' "$*"; }
 die() { printf '[stack] ERROR: %s\n' "$*" >&2; exit 1; }
 
+# Kill only port owners this stack started: a process whose working directory
+# is inside one of our /tmp/pm-e2e-* temp dirs (the server runs with cwd
+# $WORK). The kill-by-port fallback must never reach a process the harness
+# did not start - a dev stack, or a process that grabbed PM_PORT during our
+# build after the port-free check.
+kill_stack_port() {
+  local port="$1" owners pid cwd
+  owners="$(fuser "$port/tcp" 2>/dev/null || true)"
+  for pid in $owners; do
+    cwd="$(readlink "/proc/$pid/cwd" 2>/dev/null || true)"
+    case "$cwd" in
+      /tmp/pm-e2e-*) kill -9 "$pid" 2>/dev/null || true ;;
+      *) log "refusing to kill pid $pid on port $port (cwd ${cwd:-unreadable}) - not a stack process" ;;
+    esac
+  done
+}
+
 # ---------------------------------------------------------------- up ----
 up() {
   if [ -f "$ENV_FILE" ]; then
@@ -61,7 +78,7 @@ up() {
 
   abort_up() {
     if [ -n "$PID" ]; then kill "$PID" 2>/dev/null || true; fi
-    fuser -k "$PORT/tcp" >/dev/null 2>&1 || true
+    kill_stack_port "$PORT"
     rm -rf "$WORK"
     rm -rf "$STACK_DIR"
   }
@@ -190,8 +207,8 @@ down() {
     done
   fi
   if fuser "$PORT/tcp" >/dev/null 2>&1; then
-    log "pid did not free the port - falling back to fuser -k $PORT/tcp"
-    fuser -k "$PORT/tcp" >/dev/null 2>&1 || true
+    log "pid did not free the port - falling back to a guarded port kill"
+    kill_stack_port "$PORT"
     sleep 1
   fi
 

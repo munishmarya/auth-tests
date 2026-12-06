@@ -100,6 +100,10 @@ section when A3 passes.
   SSH and needs interactive OTP. Do not confuse the two; the legacy suite is
   untouched and still ask-first.
 - The local stack never talks to anything but localhost/127.0.0.1.
+- The stack stops its server by pid; the port-kill fallback only ever kills
+  port owners whose working directory is inside its own `/tmp/pm-e2e-*` temp
+  dir — a process the harness did not start (a dev stack, or something that
+  grabbed the port mid-build) is never killed.
 - Nothing from `pb_data*` folders inside the repos is ever opened.
 - The throwaway database is created fresh on every `up` and deleted on every
   `down`; its superuser password is random, stored only in the temp dir.
