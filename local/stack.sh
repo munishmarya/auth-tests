@@ -81,6 +81,9 @@ up() {
     kill_stack_port "$PORT"
     rm -rf "$WORK"
     rm -rf "$STACK_DIR"
+    # the seed may already have written live login states when up failed:
+    # stale tokens must never survive a failed start
+    rm -rf "$AUTH_DIR"
   }
   trap abort_up EXIT
 
