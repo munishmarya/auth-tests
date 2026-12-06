@@ -10,7 +10,8 @@
 // (landlord unless noted; Home through the deep-load + Back walk that A2 and
 // A10 use, so the v3 landing renders). Every screen also asserts what A10 and
 // A11 assert - no horizontal overflow at 390px, no uncaught pageerror - AFTER
-// the screenshots are taken, so a red screen still leaves its pictures.
+// the screenshots are taken, so a red screen still leaves its pictures, and
+// additionally that real content rendered (a blank 404 page must fail).
 
 const { test, expect } = require('@playwright/test')
 const { mkdirSync } = require('fs')
@@ -33,15 +34,16 @@ const slugOf = p =>
   p.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '')
 
 // the fixed screens 01..07, then every PM_SHOT_PATHS extra (comma-separated,
-// may be empty) numbered after 07, each as landlord
+// may be empty) numbered after 07, each as landlord. marker = what proves
+// the real screen rendered (a blank 404 page must fail, see shoot()).
 const SCREENS = [
-  { n: '01', name: 'home', path: '/', viaHome: true },
-  { n: '02', name: 'money', path: '/money' },
-  { n: '03', name: 'hub', path: HUB },
-  { n: '04', name: 'income', path: '/income-statement' },
-  { n: '05', name: 'balance', path: '/balance-sheet' },
-  { n: '06', name: 'payment-form', path: '/payments/new' },
-  { n: '07', name: 'all-properties', path: '/', admin: true, viaHome: true },
+  { n: '01', name: 'home', path: '/', viaHome: true, marker: p => p.getByRole('button', { name: '＋ Payment' }) },
+  { n: '02', name: 'money', path: '/money', marker: p => p.locator('.journal-chips') },
+  { n: '03', name: 'hub', path: HUB, marker: p => p.locator('.hub-chips') },
+  { n: '04', name: 'income', path: '/income-statement', marker: p => p.locator('.report-table') },
+  { n: '05', name: 'balance', path: '/balance-sheet', marker: p => p.getByText('Total Assets') },
+  { n: '06', name: 'payment-form', path: '/payments/new', marker: p => p.locator('.form-card') },
+  { n: '07', name: 'all-properties', path: '/', admin: true, viaHome: true, marker: p => p.locator('.apphead-title', { hasText: 'All properties' }) },
   ...(process.env.PM_SHOT_PATHS || '')
     .split(',')
     .map(p => p.trim())
@@ -71,6 +73,15 @@ async function shoot(s, page, load) {
   expect(width, `horizontal overflow on ${s.path} (scrollWidth ${width} > 390)`)
     .toBeLessThanOrEqual(390)
   expect(errors, `uncaught page errors on ${s.path}`).toEqual([])
+
+  // a screen the app cannot render must FAIL the test, never pass with
+  // pictures of a blank page: the SPA fallback serves index.html for any
+  // path, and a route the router does not match renders nothing at all -
+  // blank, no pageerror, no overflow. Every real screen renders text, and
+  // each fixed screen shows its own marker.
+  const text = await page.evaluate(() => document.body.innerText.trim())
+  expect(text.length, `no visible text on ${s.path} - a blank page?`).toBeGreaterThan(0)
+  if (s.marker) await expect(s.marker(page), `screen marker on ${s.path}`).toBeVisible()
 }
 
 test.describe('render: landlord screens', () => {
