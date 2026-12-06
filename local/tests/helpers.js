@@ -71,10 +71,6 @@ async function roleContext(browser, role) {
   })
 }
 
-// the app's in-app Back button (FormLayout, ListLayout and the report pages
-// all render it with class "back-btn")
-const backButton = page => page.locator('button.back-btn')
-
 // SPA fallback for the local stack, the same thing nginx's try_files does on
 // the live server: a direct GET of a client-side route (e.g. /money) must
 // serve index.html, but the local server's static route has no index
@@ -133,7 +129,6 @@ module.exports = {
   tokenFor,
   apiGet,
   roleContext,
-  backButton,
   installSpaFallback,
   landOnHome,
   pickSearchable,

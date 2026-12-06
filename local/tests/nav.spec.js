@@ -1,6 +1,6 @@
-// nav.spec.js - cycle 1's navigation acceptance tests. Excluded from the
-// default `npm run test:local` run; included only with PM_NAV=1 (the config
-// ignores this file otherwise).
+// nav.spec.js - cycle 1's navigation acceptance tests. They run on EVERY
+// local run (local/playwright.config.js includes the whole local/tests dir;
+// nothing reads PM_NAV any more).
 //
 // Scope in the URL + Back = real history back with a per-screen fallback was
 // DEPLOYED to main in cycle 1 (auth-client a5ee20e), so these are expected to
