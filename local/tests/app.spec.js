@@ -163,7 +163,8 @@ test.describe('landlord', () => {
 
   test('A7 Income Statement renders numbers; Balance Sheet renders', async ({ page }) => {
     await page.goto('/income-statement')
-    await expect(page.getByRole('heading', { name: 'Income Statement' })).toBeVisible()
+    // the report title: the old header (an h2) or the v3 Reports header (.apphead-title) - both exist on live branches
+    await expect(page.locator('h2:has-text("Income Statement"), .apphead-title:has-text("Reports")').first()).toBeVisible()
     await expect(page.locator('.report-table')).toBeVisible()
     await expect(page.getByText('Total Income')).toBeVisible()
     // at least one report cell renders a number (the seeded open invoice puts
@@ -173,7 +174,7 @@ test.describe('landlord', () => {
     await expect(firstNumber).toHaveText(/\d/)
 
     await page.goto('/balance-sheet')
-    await expect(page.getByRole('heading', { name: 'Balance Sheet' })).toBeVisible()
+    await expect(page.locator('h2:has-text("Balance Sheet"), .apphead-title:has-text("Reports")').first()).toBeVisible()
     await expect(page.getByText('Total Assets')).toBeVisible()
   })
 

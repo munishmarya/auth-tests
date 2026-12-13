@@ -97,9 +97,9 @@ test('N6 IS drill -> row -> Back x3 -> back to Money, scope intact', async ({ pa
   await expect(page).toHaveURL(/chip=invoice/)
   const moneyUrl = page.url()
 
-  // open the report from Money (the 📈 button in the header)
-  await page.locator('.avatar-btn').click()
-  await expect(page.getByRole('heading', { name: 'Income Statement' })).toBeVisible()
+  // open the report from Money (the labelled Reports button in the header, or the old icon-only button)
+  await page.locator('.apphead .new-btn, .apphead .avatar-btn').first().click()
+  await expect(page.locator('h2:has-text("Income Statement"), .apphead-title:has-text("Reports")').first()).toBeVisible()
   await page.locator('.report-table .drill-link').first().click()
   await expect(page).toHaveURL('/transactions')
   await page.locator('.record-card').first().click()
@@ -110,7 +110,7 @@ test('N6 IS drill -> row -> Back x3 -> back to Money, scope intact', async ({ pa
   await expect(page).toHaveURL('/transactions')
   await page.getByRole('button', { name: 'Back', exact: true }).click()
   await expect(page).toHaveURL(/income-statement/)
-  await page.getByRole('button', { name: '← Back' }).click()
+  await page.locator('.list-header .back-btn, .apphead-title .back-btn').first().click()
 
   await expect(page).toHaveURL(moneyUrl)
   await expect(page.locator('.journal-chips button', { hasText: 'Invoices' })).toHaveClass(/chip-active/)
